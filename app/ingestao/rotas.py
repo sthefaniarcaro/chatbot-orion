@@ -39,6 +39,18 @@ def como_json(documento: Documento) -> dict:
 #   devolve como_json(documento) com 201; TipoNaoSuportadoError vira HTTPException 415.
 # GET /documentos: devolve a lista com como_json de cada documento.
 # Escreva aqui as duas funções, com @rotas.post("", status_code=201) e @rotas.get("").
+@rotas.post("", status_code=201)
+def enviar(request: Request, arquivo: UploadFile) -> dict:
+    try:
+        documento = servico(request).enviar(arquivo.filename or "", arquivo.file.read())
+    except TipoNaoSuportadoError as erro:
+        raise HTTPException(status_code=415, detail=str(erro)) from erro
+    return como_json(documento)
+
+
+@rotas.get("")
+def listar(request: Request) -> list[dict]:
+    return [como_json(documento) for documento in servico(request).listar()]
 
 
 # AULA 7 — não mexa hoje. As rotas de reprocessar e remover:

@@ -25,7 +25,15 @@ class ExtratorPDF:
     # PDF que não abre: raise ExtracaoError com o motivo (use "from erro").
     # PDF sem texto (escaneado ou vazio): raise ExtracaoError("PDF sem texto ...").
     def extrair(self, caminho: Path) -> str:
-        raise NotImplementedError("TODO 3")
+        try:
+            leitor = PdfReader(caminho)
+            paginas = [pagina.extract_text() for pagina in leitor.pages]
+        except Exception as erro:  # pypdf lança tipos variados para arquivo estragado
+            raise ExtracaoError("PDF ilegível") from erro
+        texto = "\n".join(paginas).strip()
+        if not texto:
+            raise ExtracaoError("PDF sem texto (escaneado ou vazio)")
+        return texto
 
 
 class ExtratorHTML:
@@ -37,4 +45,11 @@ class ExtratorHTML:
     # Remova as marcas de FORA_DO_CONTEUDO antes de pegar o texto.
     # Página sem texto: raise ExtracaoError.
     def extrair(self, caminho: Path) -> str:
-        raise NotImplementedError("TODO 4")
+        # Lê os bytes: o BeautifulSoup descobre o encoding pela própria página.
+        sopa = BeautifulSoup(caminho.read_bytes(), "html.parser")
+        for marca in sopa.find_all(self.FORA_DO_CONTEUDO):
+            marca.decompose()
+        texto = sopa.get_text(separator=" ", strip=True)
+        if not texto:
+            raise ExtracaoError("página HTML sem texto")
+        return texto
