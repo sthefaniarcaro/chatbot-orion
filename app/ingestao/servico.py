@@ -76,7 +76,25 @@ class ServicoIngestao:
 
     # AULA 7 — não mexa hoje. Reprocessar (RF16) e remover (RF17).
     def reprocessar(self, id: int) -> Documento:
-        raise NotImplementedError("aula 7")
+        documento = self._buscar(id)
+        if not documento.pode_reprocessar():
+            raise TransicaoInvalidaError(
+                "documento não pode ser reprocessado; está bloqueado ou não está em falha"
+            )
+        documento.reenviar()
+        self.processar(documento)
+        return documento
 
     def remover(self, id: int) -> None:
-        raise NotImplementedError("aula 7")
+        documento = self._buscar(id)
+        if documento.situacao not in {Situacao.DISPONIVEL, Situacao.FALHA}:
+            raise TransicaoInvalidaError(
+                f"não dá para remover documento em {documento.situacao.value}"
+            )
+
+        if documento.caminho:
+            try:
+                Path(documento.caminho).unlink(missing_ok=True)
+            except OSError:
+                pass
+        self.repositorio.remover(id)
