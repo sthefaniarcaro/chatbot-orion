@@ -23,14 +23,44 @@ Caso de uso: **Fazer pergunta**. Quem desenha: o dono do card Conversar pela tel
 Ver o desenho: copie o bloco abaixo em https://mermaid.live, ou abra este arquivo no GitHub depois do push.
 
 ```mermaid
+%%{init: {"theme": "neutral", "sequence": {"mirrorActors": false}}}%%
 sequenceDiagram
     actor U as Usuário
-    %% participant T as :pagina.html
-    %% U->>T: digita a pergunta e envia     (chamada: seta cheia)
-    %% R-->>T: 201                           (resposta: tracejada)
-    %% alt condição
-    %%     ...
-    %% else outra condição
-    %%     ...
-    %% end
+    participant T as :pagina.html
+    participant R as :rotas
+    participant S as :ServicoPergunta
+    participant Repo as :RepositorioConversa
+    participant B as :BuscaPalavraChave
+    participant C as citacao
+
+    U->>T: digita a pergunta e envia
+    T->>R: POST /sessoes/{id}/perguntas
+    R->>S: perguntar(id, texto)
+    S->>Repo: buscar_sessao(id)
+    Repo-->>S: sessão
+
+    alt sessão não existe
+        S-->>R: SessaoNaoEncontradaError
+        R-->>T: 404
+    else sessão encerrada (> 30 min)
+        S->>Repo: criar_sessao(agora)
+        Repo-->>S: nova sessão
+    end
+
+    S->>B: buscar(texto)
+    B->>Repo: trechos_disponiveis()
+    Repo-->>B: trechos
+    B-->>S: até 3 trechos
+
+    alt achou trechos
+        S->>C: citar(trechos)
+        C-->>S: citações
+    else nenhum trecho
+        S->>S: "não encontrei"
+    end
+
+    S->>Repo: registrar(...)
+    S-->>R: resposta
+    R-->>T: 201
+    T-->>U: resposta e fontes
 ```
